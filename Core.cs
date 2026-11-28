@@ -1,5 +1,7 @@
 ﻿using Alta;
 using Alta.Caves;
+using Alta.Inventory;
+using Alta.Loot;
 using MelonLoader;
 using Mono.CSharp;
 using System.Reflection;
@@ -12,6 +14,38 @@ namespace CustomDistributionAPI
 {
     public class Core : MelonMod
     {
+        public static LootTable CreateEmptyLootTable(string name)
+        {
+            LootTable lootTable = ScriptableObject.CreateInstance<LootTable>();
+            lootTable.name = name;
+            return lootTable;
+        }
+
+        public static void AddEmptyRarityListToLootTable(LootTable lootTable, Rarity rarity)
+        {
+            LootTable.RarityList rarityList = new();
+            typeof(LootTable.RarityList).GetField("topic", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rarityList, rarity);
+            typeof(LootTable.RarityList).GetField("entries", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rarityList, new LootTable.Entry[0]);
+            typeof(LootTable.RarityList).GetField("festivityEntries", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rarityList, new LootTable.FestivityList[0]);
+            ((List<LootTable.RarityList>)typeof(LootTable).GetField("entries", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(lootTable)).Add(rarityList);
+        }
+
+        public static void AddToRarityList(LootTable.RarityList rarityList, Item item, int minimum, int maximum)
+        {
+            LootTable.Entry entry = new();
+            typeof(LootTable.Entry).GetField("item", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(entry, item);
+            typeof(LootTable.Entry).GetField("minimum", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(entry, minimum);
+            typeof(LootTable.Entry).GetField("maximum", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(entry, maximum);
+            List<LootTable.Entry> entries = rarityList.Entries.ToList();
+            entries.Add(entry);
+            typeof(LootTable.RarityList).GetField("entries", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rarityList, entries.ToArray());
+        }
+
+        public static LootTable.RarityList GetRarityListFromLootTable(LootTable lootTable, Rarity rarity)
+        {
+            return lootTable.Entries.Where(entry => entry.Rarity == rarity).FirstOrDefault();
+        }
+
         public static Distribution CreateEmptyDistribution(int hash, string name, float nullChance)
         {
             Distribution distribution = GameObject.Instantiate(Distribution.All.Where(dist => dist.Hash == 49220u).First());
